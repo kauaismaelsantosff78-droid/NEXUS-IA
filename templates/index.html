@@ -175,7 +175,7 @@ function adicionar(texto,tipo){
 
 async function carregarHistorico(){
  try{
-  const r=await fetch('/api/history?conversation='+encodeURIComponent(conversa));
+  const r=await fetch('http://127.0.0.1:5000/api/history?conversation='+encodeURIComponent(conversa));
   const d=await r.json();
 
   if(d.messages && d.messages.length){
@@ -219,7 +219,7 @@ async function enviar(e){
  const carregando=adicionar('NEXUS está pensando...','bot');
 
  try{
-  const r=await fetch('/api/chat',{
+  const r=await fetch('http://127.0.0.1:5000/api/chat',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({
