@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100b20">
+<title>NEXUS AI</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0c0915;color:#fff;
+ font-family:Arial,sans-serif;height:100dvh;
+ display:flex;overflow:hidden
+}
+.sidebar{
+ width:260px;background:#130e20;padding:20px;
+ display:flex;flex-direction:column;gap:15px
+}
+.logo{font-size:25px;font-weight:bold;color:#b58aff}
+.new{
+ background:#29203b;color:white;border:1px solid #493568;
+ padding:13px;border-radius:12px;font-size:15px
+}
+.info{margin-top:auto;color:#9288a5;font-size:12px}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{
+ padding:18px;border-bottom:1px solid #292035;
+ font-weight:bold;background:#100c19
+}
+#chat{
+ flex:1;overflow-y:auto;padding:22px;
+ display:flex;flex-direction:column;gap:16px
+}
+.welcome{text-align:center;margin:auto;max-width:400px;color:#c9bddc}
+.robot{font-size:65px}
+.welcome h1{color:#fff}
+.msg{
+ max-width:85%;padding:13px 16px;border-radius:15px;
+ line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere
+}
+.user{align-self:flex-end;background:#7045b5}
+.bot{
+ align-self:flex-start;background:#211a30;
+ border:1px solid #382b4e
+}
+.voice{
+ display:block;margin-top:10px;padding:7px 11px;
+ background:#382650;color:#fff;border:1px solid #67468c;
+ border-radius:9px;font-size:13px
+}
+.voice:active{background:#7045b5}
+.composer{
+ padding:15px;border-top:1px solid #292035;
+ display:flex;gap:10px;background:#100c19
+}
+input{
+ flex:1;min-width:0;background:#211a30;color:white;
+ border:1px solid #493568;border-radius:13px;
+ padding:14px;font-size:16px;outline:none
+}
+button{cursor:pointer}
+.send{
+ background:#925ee0;color:white;border:0;
+ border-radius:13px;padding:0 22px;font-weight:bold
+}
+.send:disabled{opacity:.5}
+@media(max-width:600px){
+ .sidebar{width:65px;padding:12px 7px;align-items:center}
+ .logo{font-size:14px}
+ .new{font-size:11px;padding:10px 4px}
+ .info{display:none}
+ #chat{padding:14px}
+ .msg{max-width:92%}
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+ <div class="logo">✦ NEXUS</div>
+ <button class="new" onclick="novoChat()">＋ Novo chat</button>
+ <div class="info">NEXUS AI<br>Inteligência artificial local</div>
+</aside>
+
+<main>
+ <header>NEXUS AI <span id="status">● Pronta</span></header>
+
+ <section id="chat">
+  <div class="welcome" id="welcome">
+   <div class="robot">🤖</div>
+   <h1>Olá! Eu sou a NEXUS.</h1>
+   <p>Sua inteligência artificial pessoal. O que vamos descobrir hoje?</p>
+  </div>
+ </section>
+
+ <form class="composer" id="form">
+  <input id="input" placeholder="Converse com a NEXUS..." autocomplete="off">
+  <button class="send" id="send" type="submit">Enviar</button>
+ </form>
+</main>
+
+<script>
+const chat=document.getElementById('chat');
+const input=document.getElementById('input');
+const send=document.getElementById('send');
+const statusIA=document.getElementById('status');
+
+let conversa=localStorage.getItem('nexus_conversa') ||
+ ('nexus-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+
+localStorage.setItem('nexus_conversa',conversa);
+
+function falar(texto,botao){
+ if(!('speechSynthesis' in window)){
+  alert('Seu navegador não oferece leitura de voz.');
+  return;
+ }
+
+ speechSynthesis.cancel();
+
+ document.querySelectorAll('.voice').forEach(b=>{
+  b.textContent='🔊 Ouvir';
+ });
+
+ const fala=new SpeechSynthesisUtterance(texto);
+ fala.lang='pt-BR';
+ fala.rate=1;
+ fala.pitch=1;
+
+ const vozes=speechSynthesis.getVoices();
+ const voz=vozes.find(v=>v.lang.toLowerCase()==='pt-br');
+
+ if(voz) fala.voice=voz;
+
+ fala.onstart=()=>{
+  botao.textContent='⏹️ Parar';
+ };
+
+ fala.onend=()=>{
+  botao.textContent='🔊 Ouvir';
+ };
+
+ fala.onerror=()=>{
+  botao.textContent='🔊 Ouvir';
+ };
+
+ botao.textContent='⏹️ Parar';
+ speechSynthesis.speak(fala);
+}
+
+function adicionar(texto,tipo){
+ const el=document.createElement('div');
+ el.className='msg '+tipo;
+
+ const conteudo=document.createElement('div');
+ conteudo.textContent=texto;
+ el.appendChild(conteudo);
+
+ if(tipo==='bot'){
+  const botao=document.createElement('button');
+  botao.className='voice';
+  botao.textContent='🔊 Ouvir';
+  botao.type='button';
+  botao.onclick=()=>falar(texto,botao);
+  el.appendChild(botao);
+ }
+
+ chat.appendChild(el);
+ chat.scrollTop=chat.scrollHeight;
+ return el;
+}
+
+async function carregarHistorico(){
+ try{
+  const r=await fetch('/api/history?conversation='+encodeURIComponent(conversa));
+  const d=await r.json();
+
+  if(d.messages && d.messages.length){
+   document.getElementById('welcome')?.remove();
+
+   d.messages.forEach(m=>{
+    adicionar(m.text,m.author==='user'?'user':'bot');
+   });
+  }
+ }catch(e){
+  console.log('Histórico indisponível:',e);
+ }
+}
+
+function novoChat(){
+ if('speechSynthesis' in window) speechSynthesis.cancel();
+
+ conversa='nexus-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+ localStorage.setItem('nexus_conversa',conversa);
+
+ chat.innerHTML=`
+ <div class="welcome" id="welcome">
+ <div class="robot">🤖</div>
+ <h1>Olá! Eu sou a NEXUS.</h1>
+ <p>Sua inteligência artificial pessoal. O que vamos descobrir hoje?</p>
+ </div>`;
+}
+
+async function enviar(e){
+ e.preventDefault();
+
+ const texto=input.value.trim();
+ if(!texto || send.disabled)return;
+
+ document.getElementById('welcome')?.remove();
+ adicionar(texto,'user');
+ input.value='';
+ send.disabled=true;
+ statusIA.textContent='● Pensando...';
+
+ const carregando=adicionar('NEXUS está pensando...','bot');
+
+ try{
+  const r=await fetch('/api/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    message:texto,
+    conversation:conversa
+   })
+  });
+
+  const d=await r.json();
+  carregando.remove();
+
+  if(!r.ok){
+   adicionar(d.reply || 'Erro HTTP '+r.status,'bot');
+  }else{
+   adicionar(d.reply || 'Resposta vazia da IA.','bot');
+  }
+
+ }catch(e){
+  carregando.remove();
+  adicionar('Erro de conexão com a NEXUS: '+e.message,'bot');
+ }finally{
+  send.disabled=false;
+  statusIA.textContent='● Pronta';
+  input.focus();
+ }
+}
+
+document.getElementById('form').addEventListener('submit',enviar);
+carregarHistorico();
+</script>
+
+</body>
+</html>
+
