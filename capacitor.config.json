@@ -4,5 +4,17 @@
   "webDir": "www",
   "server": {
     "androidScheme": "http"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "appId": "com.nexia.ai",
+      "version": "0.0.0",
+      "defaultChannel": "production",
+      "autoUpdate": "always",
+      "autoSplashscreen": true
+    },
+    "SplashScreen": {
+      "launchAutoHide": false
+    }
   }
 }
